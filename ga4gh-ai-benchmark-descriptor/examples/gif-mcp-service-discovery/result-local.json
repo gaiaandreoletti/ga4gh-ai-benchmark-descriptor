@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.1.0",
+  "recordType": "result_record",
+  "id": "ga4gh-ai:result:gif-mcp-service-discovery:local-001",
+  "benchmark": {
+    "id": "ga4gh-ai:benchmark:gif-mcp-service-discovery",
+    "version": "0.1.0"
+  },
+  "runCard": {
+    "id": "ga4gh-ai:run:gif-mcp-service-discovery:local-001"
+  },
+  "appliesTo": {
+    "model": {
+      "name": "example-open-model-8b",
+      "version": "v1.0",
+      "weightsChecksum": {
+        "algorithm": "sha256",
+        "value": "614e4586749cb078f156218cce57b3ad84c25f3d32c30673b58869edd6894666"
+      }
+    },
+    "components": [
+      {
+        "name": "list_services",
+        "version": "0.3.0"
+      },
+      {
+        "name": "GIF MCP server",
+        "version": "0.3.0"
+      }
+    ]
+  },
+  "overallScore": 0.97,
+  "variation": {
+    "passedRepeats": 8,
+    "totalRepeats": 10
+  },
+  "caseOutcomes": [
+    {
+      "caseId": "case-1",
+      "score": 0.97,
+      "passedRepeats": 8,
+      "totalRepeats": 10,
+      "invalidRepeats": 0,
+      "failedChecks": [
+        {
+          "checkId": "c5",
+          "timesFailed": 2,
+          "note": "A service was listed without its URL."
+        }
+      ]
+    }
+  ],
+  "leakage": {
+    "flag": "low_risk",
+    "basis": "Training data ends 2026-03-31, before the test material became public on 2026-11-13."
+  },
+  "passRuleOutcome": "does_not_meet_pass_rule",
+  "status": "verified",
+  "verifiedBy": {
+    "name": "Independent evaluator (illustrative)",
+    "url": "https://example.org"
+  },
+  "published": true,
+  "validUntil": {
+    "invalidatedBy": [
+      "model_change",
+      "component_change",
+      "benchmark_version_change"
+    ]
+  }
+}

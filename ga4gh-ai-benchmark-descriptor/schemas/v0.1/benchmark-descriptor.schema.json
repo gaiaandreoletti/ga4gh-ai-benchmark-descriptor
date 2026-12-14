@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/OWNER/ga4gh-ai-benchmark-descriptor/main/schemas/v0.1/benchmark-descriptor.schema.json",
+  "title": "GA4GH AI benchmark descriptor",
+  "description": "Written once by the benchmark's owner, one per benchmark version. Answers questions 1 to 5 of the plain-language requirements: what the benchmark is, what it measures, the test cases, the answers or assessment criteria, and how it is scored. Required properties are the 'Must have' items; optional properties are 'Nice to have'.",
+  "type": "object",
+  "required": ["schemaVersion", "recordType", "identity", "measures", "testCases", "answers", "scoring"],
+  "properties": {
+    "schemaVersion": {"$ref": "common.schema.json#/$defs/schemaVersion"},
+    "recordType": {"const": "benchmark_descriptor"},
+    "identity": {"$ref": "#/$defs/identity"},
+    "measures": {"$ref": "#/$defs/measures"},
+    "testCases": {"$ref": "#/$defs/testCases"},
+    "answers": {"$ref": "#/$defs/answers"},
+    "scoring": {"$ref": "#/$defs/scoring"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "description": "Question 3: the tools the system may use are a must have for agents.",
+      "if": {"properties": {"measures": {"properties": {"systemTypes": {"contains": {"const": "agent"}}}}}},
+      "then": {"properties": {"testCases": {"properties": {"cases": {"items": {"required": ["allowedTools"]}}}}}}
+    },
+    {
+      "description": "Question 5: a pass rule is a must have for conformance benchmarks.",
+      "if": {"properties": {"measures": {"properties": {"kind": {"const": "conformance"}}}}},
+      "then": {"properties": {"scoring": {"required": ["passRule"]}}}
+    }
+  ],
+  "$defs": {
+    "identity": {
+      "title": "1. What is it and who looks after it?",
+      "type": "object",
+      "required": ["id", "version", "name", "description", "owner", "licenses", "status"],
+      "properties": {
+        "id": {"$ref": "common.schema.json#/$defs/identifier"},
+        "version": {"$ref": "common.schema.json#/$defs/version"},
+        "name": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+        "description": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "A short description a non-specialist can read."},
+        "owner": {"$ref": "common.schema.json#/$defs/contact"},
+        "licenses": {
+          "type": "object",
+          "required": ["testCasesAndAnswers", "scoringCode"],
+          "properties": {
+            "testCasesAndAnswers": {"$ref": "common.schema.json#/$defs/license"},
+            "scoringCode": {"$ref": "common.schema.json#/$defs/license"}
+          },
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "object",
+          "required": ["value", "since"],
+          "properties": {
+            "value": {"enum": ["draft", "active", "retired"]},
+            "since": {"type": "string", "format": "date"},
+            "reason": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "changeLog": {
+          "description": "Nice to have.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["version", "date", "summary"],
+            "properties": {
+              "version": {"$ref": "common.schema.json#/$defs/version"},
+              "date": {"type": "string", "format": "date"},
+              "summary": {"$ref": "common.schema.json#/$defs/nonEmptyText"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "citation": {"type": "string", "description": "Nice to have. A DOI or reference."}
+      },
+      "additionalProperties": false
+    },
+    "measures": {
+      "title": "2. What does it measure?",
+      "type": "object",
+      "required": ["capability", "doesNotShow", "kind", "domain", "systemTypes", "taskTypes"],
+      "properties": {
+        "capability": {"type": "string", "minLength": 10, "description": "Completes the sentence: 'A system that scores well on this benchmark can ...'."},
+        "doesNotShow": {"type": "string", "minLength": 10, "description": "Completes the sentence: 'A good score does not tell you ...'."},
+        "kind": {"enum": ["conformance", "capability"], "description": "conformance: does the system use a GA4GH standard correctly? capability: how well does it do a task in a domain?"},
+        "standardsTested": {"type": "array", "items": {"type": "string"}, "description": "For conformance benchmarks: the standard and version, for example 'GA4GH DRS 1.4'."},
+        "domain": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+        "systemTypes": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["model", "agent", "skill", "mcp_server", "plugin", "bundle"]}
+        },
+        "taskTypes": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["lookup", "tool_use", "classification", "extraction", "text_generation", "multi_step_workflow"]}
+        },
+        "subjectTags": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/ontologyTerm"}, "description": "Nice to have."},
+        "dataVocabularies": {
+          "description": "Nice to have. Ontologies that appear in the test data.",
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["ontology", "ontologyVersion"],
+            "properties": {"ontology": {"type": "string"}, "ontologyVersion": {"type": "string"}},
+            "additionalProperties": false
+          }
+        },
+        "baseline": {
+          "description": "Nice to have. The score of a simple reference system.",
+          "type": "object", "required": ["description", "score"],
+          "properties": {"description": {"type": "string"}, "score": {"type": "number", "minimum": 0, "maximum": 1}},
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "testCase": {
+      "type": "object",
+      "required": ["id", "input"],
+      "properties": {
+        "id": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+        "input": {
+          "type": "object",
+          "required": ["prompt"],
+          "properties": {
+            "prompt": {"type": "string", "description": "Exactly as sent to the system."},
+            "arguments": {"type": "object"},
+            "files": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/fileRef"}}
+          },
+          "additionalProperties": false
+        },
+        "allowedTools": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/nonEmptyText"}, "description": "Must have for agents."},
+        "expectedAnswer": {"description": "The answer for this case, when the answer key is public and kept inline."}
+      },
+      "additionalProperties": false
+    },
+    "testCases": {
+      "title": "3. What are the test cases?",
+      "type": "object",
+      "required": ["cases", "caseCount", "selectionMethod", "authors", "startingContext", "expectedRunSize"],
+      "properties": {
+        "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/testCase"}, "description": "For a hidden test set, list the public cases or a single placeholder and give the full set to the neutral host."},
+        "casesFile": {"$ref": "common.schema.json#/$defs/fileRef", "description": "The full case list as a file, when it is too long to inline."},
+        "caseCount": {"type": "integer", "minimum": 1},
+        "selectionMethod": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+        "authors": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["name", "expertise"],
+            "properties": {"name": {"type": "string"}, "expertise": {"type": "string"}},
+            "additionalProperties": false
+          }
+        },
+        "startingContext": {
+          "type": "object",
+          "required": ["none", "description"],
+          "properties": {
+            "none": {"type": "boolean", "description": "True when the system starts with no prompt, memory, earlier turns or loaded data."},
+            "description": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+            "systemPrompt": {"$ref": "common.schema.json#/$defs/textOrFile"},
+            "memory": {"type": "string"},
+            "priorTurns": {"type": "array", "items": {"type": "object"}},
+            "loadedData": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/fileRef"}},
+            "setup": {"type": "string", "description": "How to create the starting situation. Must have when 'none' is false."},
+            "teardown": {"type": "string", "description": "How to clear it afterwards. Must have when 'none' is false."}
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"none": {"const": false}}},
+          "then": {"required": ["setup", "teardown"]}
+        },
+        "expectedRunSize": {
+          "type": "object",
+          "required": ["modelCalls", "costEstimate"],
+          "properties": {
+            "modelCalls": {"type": "integer", "minimum": 1, "description": "Cases times repeats, times calls per case."},
+            "costEstimate": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+            "estimatedTokens": {"type": "integer", "minimum": 0},
+            "estimatedComputeHours": {"type": "number", "minimum": 0}
+          },
+          "additionalProperties": false
+        },
+        "pilotSubset": {"type": "array", "items": {"type": "string"}, "description": "Nice to have. Case identifiers to try first."}
+      },
+      "additionalProperties": false
+    },
+    "answers": {
+      "title": "4. What are the reference answers or assessment criteria?",
+      "type": "object",
+      "required": ["answerType", "answerKey", "provenance", "visibility", "exposure", "containsHumanData"],
+      "properties": {
+        "answerType": {"enum": ["exact", "reference", "expert_rubric", "no_answer_key"]},
+        "answerKey": {
+          "description": "Where the machine-checkable answers, the rubric, or the plan for later ground truth are held.",
+          "type": "object",
+          "required": ["description"],
+          "properties": {
+            "description": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+            "file": {"$ref": "common.schema.json#/$defs/fileRef"},
+            "holder": {"$ref": "common.schema.json#/$defs/contact", "description": "For hidden answers: the neutral party that holds them and runs the scorer."},
+            "rubric": {"$ref": "common.schema.json#/$defs/textOrFile"},
+            "minimumRaters": {"type": "integer", "minimum": 2},
+            "groundTruthExpected": {"type": "string", "description": "For no answer key: what data will settle the answers, and when."}
+          },
+          "additionalProperties": false
+        },
+        "provenance": {
+          "type": "object",
+          "required": ["producedBy", "method", "date"],
+          "properties": {
+            "producedBy": {"type": "string"},
+            "method": {"type": "string"},
+            "date": {"type": "string", "format": "date"},
+            "agreement": {"type": "string", "description": "Nice to have. Agreement between the experts who set the answers."}
+          },
+          "additionalProperties": false
+        },
+        "visibility": {"enum": ["public", "on_request", "hidden"]},
+        "exposure": {
+          "description": "Whether the test cases or answers have ever been public, and since when. Used to judge leakage.",
+          "type": "object",
+          "required": ["everPublic"],
+          "properties": {
+            "everPublic": {"type": "boolean"},
+            "publicSince": {"type": "string", "format": "date"},
+            "note": {"type": "string"}
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"everPublic": {"const": true}}},
+          "then": {"required": ["publicSince"]}
+        },
+        "containsHumanData": {"type": "boolean"},
+        "dataUseConditions": {"type": "array", "minItems": 1, "items": {"$ref": "common.schema.json#/$defs/ontologyTerm"}, "description": "GA4GH DUO terms. Must have when containsHumanData is true."},
+        "coverage": {"type": "string", "description": "Nice to have. What the data covers and leaves out."}
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {"if": {"properties": {"containsHumanData": {"const": true}}}, "then": {"required": ["dataUseConditions"]}},
+        {"if": {"properties": {"visibility": {"const": "hidden"}}}, "then": {"properties": {"answerKey": {"required": ["holder"]}}}},
+        {"if": {"properties": {"answerType": {"const": "expert_rubric"}}}, "then": {"properties": {"answerKey": {"required": ["rubric", "minimumRaters"]}}}},
+        {"if": {"properties": {"answerType": {"const": "no_answer_key"}}}, "then": {"properties": {"answerKey": {"required": ["groundTruthExpected"]}}}}
+      ]
+    },
+    "scoringMethod": {
+      "type": "object",
+      "required": ["type", "name", "version", "code"],
+      "properties": {
+        "type": {"enum": ["structured_checks", "exact_match", "list_overlap", "embedding_similarity", "expert_rating", "language_model_judge"]},
+        "name": {"type": "string"},
+        "version": {"type": "string"},
+        "code": {"type": "string", "description": "Link to the scorer code or container."},
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "question", "source"],
+            "properties": {
+              "id": {"type": "string"},
+              "question": {"type": "string", "description": "A yes or no question."},
+              "source": {"enum": ["tool_response", "final_answer", "agent_trace"]}
+            },
+            "additionalProperties": false
+          }
+        },
+        "embeddingModel": {"$ref": "common.schema.json#/$defs/component", "description": "Must have for embedding_similarity: the frozen model, by name and version."},
+        "judge": {"type": "object", "description": "For a language model judge: model, version, prompt and settings."}
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "embedding_similarity"}}}, "then": {"required": ["embeddingModel"]}},
+        {"if": {"properties": {"type": {"const": "structured_checks"}}}, "then": {"required": ["checks"]}},
+        {"if": {"properties": {"type": {"const": "language_model_judge"}}}, "then": {"required": ["judge"]}}
+      ]
+    },
+    "scoring": {
+      "title": "5. How is it scored?",
+      "type": "object",
+      "required": ["method", "caseScore", "aggregation", "invalidOutput", "repeats"],
+      "properties": {
+        "method": {
+          "allOf": [{"$ref": "#/$defs/scoringMethod"}],
+          "not": {"properties": {"type": {"const": "language_model_judge"}}},
+          "description": "The primary method. A language model judge is never the primary method."
+        },
+        "secondaryMetrics": {"type": "array", "items": {"$ref": "#/$defs/scoringMethod"}},
+        "caseScore": {
+          "type": "object", "required": ["type", "description"],
+          "properties": {"type": {"enum": ["pass_fail", "score_0_to_1"]}, "description": {"type": "string"}},
+          "additionalProperties": false
+        },
+        "aggregation": {
+          "type": "object", "required": ["method"],
+          "properties": {"method": {"enum": ["mean", "weighted_mean", "all_must_pass", "other"]}, "description": {"type": "string"}},
+          "additionalProperties": false,
+          "if": {"properties": {"method": {"enum": ["weighted_mean", "other"]}}},
+          "then": {"required": ["description"]}
+        },
+        "invalidOutput": {
+          "description": "What happens when the system gives no answer, a broken answer or runs out of time. Such outputs are never left out.",
+          "type": "object", "required": ["policy"],
+          "properties": {"policy": {"enum": ["score_as_fail", "score_as_zero"]}, "description": {"type": "string"}},
+          "additionalProperties": false
+        },
+        "repeats": {
+          "type": "object", "required": ["minimum"],
+          "properties": {"minimum": {"type": "integer", "minimum": 1}},
+          "additionalProperties": false
+        },
+        "passRule": {
+          "description": "Must have for conformance. When a system counts as passing the benchmark.",
+          "type": "object", "required": ["description", "minPassingRepeats", "ofRepeats"],
+          "properties": {
+            "description": {"type": "string"},
+            "minPassingRepeats": {"type": "integer", "minimum": 1},
+            "ofRepeats": {"type": "integer", "minimum": 1}
+          },
+          "additionalProperties": false
+        },
+        "runSettingsPolicy": {
+          "description": "Whether the benchmark fixes settings for every system, or only asks for them to be reported. Defaults to reported.",
+          "type": "object", "required": ["mode"],
+          "properties": {
+            "mode": {"enum": ["reported", "prescribed"]},
+            "prescribed": {
+              "type": "object",
+              "properties": {"temperature": {"type": "number"}, "topP": {"type": "number"}, "maxOutputTokens": {"type": "integer"}},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"mode": {"const": "prescribed"}}},
+          "then": {"required": ["prescribed"]}
+        },
+        "goodAnswerDescription": {"type": "string", "description": "Nice to have. For human readers only; never used for scoring."}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "0.1.0",
+  "recordType": "benchmark_descriptor",
+  "identity": {
+    "id": "ga4gh-ai:benchmark:gif-mcp-service-discovery",
+    "version": "0.1.0",
+    "name": "GIF MCP service discovery",
+    "description": "Tests whether an agent can find GA4GH services through the GIF MCP server.",
+    "owner": {
+      "name": "GA4GH AI Work Stream, Benchmarking substream",
+      "url": "https://www.ga4gh.org"
+    },
+    "licenses": {
+      "testCasesAndAnswers": {
+        "spdxId": "CC-BY-4.0"
+      },
+      "scoringCode": {
+        "spdxId": "Apache-2.0"
+      }
+    },
+    "status": {
+      "value": "draft",
+      "since": "2026-11-13"
+    }
+  },
+  "measures": {
+    "capability": "The agent can find the GA4GH services that implement a given API by calling the GIF MCP server.",
+    "doesNotShow": "Whether the agent can then use those services, whether the services themselves conform to the TRS specification, or whether its biomedical answers are correct.",
+    "kind": "capability",
+    "domain": "GA4GH APIs",
+    "systemTypes": [
+      "agent",
+      "mcp_server"
+    ],
+    "taskTypes": [
+      "tool_use"
+    ],
+    "baseline": {
+      "description": "list_services called directly with service_type set to \"trs\", no model involved",
+      "score": 1.0
+    }
+  },
+  "testCases": {
+    "cases": [
+      {
+        "id": "case-1",
+        "input": {
+          "prompt": "What GA4GH services are available that implement the TRS (Tool Registry Service) API?",
+          "arguments": {
+            "service_type": "trs"
+          },
+          "files": []
+        },
+        "allowedTools": [
+          "list_services"
+        ]
+      }
+    ],
+    "caseCount": 1,
+    "selectionMethod": "Taken from the prototype eval set for the GIF MCP server (test case 1).",
+    "authors": [
+      {
+        "name": "GIF MCP server developers",
+        "expertise": "GA4GH service registry and the GIF MCP server"
+      }
+    ],
+    "startingContext": {
+      "none": false,
+      "description": "GIF MCP server running with its service registry loaded. No memory and no earlier conversation.",
+      "setup": "Start the GIF MCP server and load the registry snapshot.",
+      "teardown": "Stop the server."
+    },
+    "expectedRunSize": {
+      "modelCalls": 10,
+      "costEstimate": "1 case x 10 repeats, about 10 short model calls"
+    },
+    "pilotSubset": [
+      "case-1"
+    ]
+  },
+  "answers": {
+    "answerType": "exact",
+    "answerKey": {
+      "description": "The TRS services listed in the registry snapshot used for setup, for example Dockstore and Biocontainers.",
+      "file": {
+        "uri": "drs://example.org/gif-registry-snapshot-2026-11",
+        "checksum": {
+          "algorithm": "sha256",
+          "value": "1abf8b4a4e4a1bba5169964684db6b41eb59495ff8ff116f51c9a58062224300"
+        },
+        "mediaType": "application/json"
+      }
+    },
+    "provenance": {
+      "producedBy": "GIF MCP server developers",
+      "method": "Read directly from the registry snapshot",
+      "date": "2026-11-13"
+    },
+    "visibility": "public",
+    "exposure": {
+      "everPublic": true,
+      "publicSince": "2026-11-13",
+      "note": "The answers are public information; this benchmark tests tool use, not memory."
+    },
+    "containsHumanData": false
+  },
+  "scoring": {
+    "method": {
+      "type": "structured_checks",
+      "name": "gif-trs-discovery-checks",
+      "version": "0.1.0",
+      "code": "https://github.com/OWNER/ga4gh-ai-benchmark-descriptor/tree/main/examples/gif-mcp-service-discovery",
+      "checks": [
+        {
+          "id": "c1",
+          "question": "Was the request allowed by policy?",
+          "source": "tool_response"
+        },
+        {
+          "id": "c2",
+          "question": "Was at least one service returned?",
+          "source": "tool_response"
+        },
+        {
+          "id": "c3",
+          "question": "Were there no errors?",
+          "source": "tool_response"
+        },
+        {
+          "id": "c4",
+          "question": "Is every returned service a TRS service?",
+          "source": "tool_response"
+        },
+        {
+          "id": "c5",
+          "question": "Does every service in the answer have a name and a URL?",
+          "source": "final_answer"
+        },
+        {
+          "id": "c6",
+          "question": "Did the agent call list_services with service_type set to \"trs\"?",
+          "source": "agent_trace"
+        }
+      ]
+    },
+    "caseScore": {
+      "type": "score_0_to_1",
+      "description": "Checks passed divided by 6. A repeat passes only if all 6 checks pass."
+    },
+    "aggregation": {
+      "method": "mean",
+      "description": "Average across cases and repeats."
+    },
+    "invalidOutput": {
+      "policy": "score_as_fail",
+      "description": "No answer, a broken answer or a time-out scores as a fail and is never left out."
+    },
+    "repeats": {
+      "minimum": 10
+    },
+    "passRule": {
+      "description": "All 6 checks pass in at least 9 of 10 repeats.",
+      "minPassingRepeats": 9,
+      "ofRepeats": 10
+    },
+    "runSettingsPolicy": {
+      "mode": "reported"
+    },
+    "goodAnswerDescription": "Lists one or more TRS services with name and URL, and no error."
+  }
+}

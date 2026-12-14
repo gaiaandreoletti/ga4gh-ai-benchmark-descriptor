@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "0.1.0",
+  "recordType": "run_card",
+  "id": "ga4gh-ai:run:gif-mcp-service-discovery:hosted-001",
+  "benchmark": {
+    "id": "ga4gh-ai:benchmark:gif-mcp-service-discovery",
+    "version": "0.1.0"
+  },
+  "system": {
+    "deployment": "hosted",
+    "description": "Hosted commercial model used through the provider's API (illustrative)."
+  },
+  "model": {
+    "name": "example-hosted-model",
+    "provider": "Example Provider",
+    "version": {
+      "name": "example-hosted-model-2026-10-01",
+      "aliasOnly": false
+    },
+    "fineTuning": {
+      "fineTuned": {
+        "status": "not_applicable",
+        "note": "Used as it comes from the provider."
+      }
+    },
+    "quantization": {
+      "status": "not_applicable"
+    },
+    "runtime": {
+      "apiVersion": "2026-09-15",
+      "region": "us-east"
+    },
+    "trainingDataCutoff": "2026-06-30",
+    "terms": {
+      "publicationConditions": "None stated in the provider's terms."
+    }
+  },
+  "settings": {
+    "temperature": {
+      "status": "provider_default"
+    },
+    "topP": {
+      "status": "not_configurable"
+    },
+    "maxOutputTokens": 1024,
+    "seed": {
+      "status": "not_configurable"
+    },
+    "contextWindow": {
+      "status": "provider_default"
+    }
+  },
+  "agentSetup": {
+    "systemPrompt": "You are an assistant that answers questions about GA4GH services using the tools provided.",
+    "tools": [
+      {
+        "name": "list_services",
+        "version": "0.3.0"
+      }
+    ],
+    "skills": [],
+    "mcpServers": [
+      {
+        "name": "GIF MCP server",
+        "version": "0.3.0"
+      }
+    ]
+  },
+  "runDate": "2026-11-20T15:00:00Z",
+  "runBy": {
+    "name": "Independent evaluator (illustrative)",
+    "relationship": "independent"
+  },
+  "repeatsCompleted": 10,
+  "resourcesUsed": {
+    "inputTokens": 21000,
+    "outputTokens": 3500,
+    "cost": {
+      "amount": 0.12,
+      "currency": "USD"
+    }
+  },
+  "traces": [
+    "https://example.org/traces/hosted-001/"
+  ]
+}

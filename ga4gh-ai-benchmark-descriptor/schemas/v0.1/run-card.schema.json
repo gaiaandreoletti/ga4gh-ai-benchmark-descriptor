@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/OWNER/ga4gh-ai-benchmark-descriptor/main/schemas/v0.1/run-card.schema.json",
+  "title": "GA4GH AI benchmark run card",
+  "description": "Written by whoever runs the benchmark, once per execution. Answers question 6: what was tested, and under which conditions. A hosted model is used as a service from a provider; a local model's files are run on the tester's own hardware, so more must be recorded.",
+  "type": "object",
+  "required": ["schemaVersion", "recordType", "id", "benchmark", "system", "model", "settings", "agentSetup", "runDate", "runBy", "repeatsCompleted"],
+  "properties": {
+    "schemaVersion": {"$ref": "common.schema.json#/$defs/schemaVersion"},
+    "recordType": {"const": "run_card"},
+    "id": {"$ref": "common.schema.json#/$defs/identifier"},
+    "benchmark": {"$ref": "common.schema.json#/$defs/recordRef", "description": "The benchmark descriptor and the exact version that was run."},
+    "system": {
+      "type": "object",
+      "required": ["deployment"],
+      "properties": {
+        "deployment": {"enum": ["hosted", "local"]},
+        "registryId": {"type": "string", "description": "Identifier of the system in the GA4GH AI Artifact Registry, if listed."},
+        "description": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "required": ["name", "version", "fineTuning", "quantization", "runtime"],
+      "properties": {
+        "name": {"$ref": "common.schema.json#/$defs/nonEmptyText"},
+        "provider": {"type": "string", "description": "Hosted models: the provider."},
+        "source": {"type": "string", "description": "Local models: where the files were downloaded from."},
+        "version": {
+          "description": "Hosted: the provider's dated version or snapshot name; if only a general alias exists, record it with aliasOnly true. Local: the release name.",
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {"type": "string"},
+            "aliasOnly": {"type": "boolean", "default": false, "description": "True when the provider exposes only a moving alias, so the model may change behind the name."}
+          },
+          "additionalProperties": false
+        },
+        "weightsChecksum": {"$ref": "common.schema.json#/$defs/checksum", "description": "Local models: a checksum of the model files."},
+        "fineTuning": {
+          "type": "object",
+          "required": ["fineTuned"],
+          "properties": {
+            "fineTuned": {"$ref": "common.schema.json#/$defs/booleanOrNotReported"},
+            "data": {"type": "string"},
+            "date": {"type": "string", "format": "date"},
+            "includesBenchmarkMaterial": {"$ref": "common.schema.json#/$defs/booleanOrNotReported"}
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"fineTuned": {"const": true}}},
+          "then": {"required": ["data", "includesBenchmarkMaterial"]}
+        },
+        "quantization": {
+          "description": "Whether the model was compressed, and to what level. Hosted: usually {status: not_applicable} or unknown.",
+          "anyOf": [
+            {"type": "object", "required": ["applied"], "properties": {"applied": {"type": "boolean"}, "level": {"type": "string"}}, "additionalProperties": false},
+            {"$ref": "common.schema.json#/$defs/notReported"}
+          ]
+        },
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "apiVersion": {"type": "string"},
+            "region": {"type": "string"},
+            "engine": {"type": "string", "description": "Local: the program used to run the model."},
+            "engineVersion": {"type": "string"},
+            "hardware": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "trainingDataCutoff": {"$ref": "common.schema.json#/$defs/dateOrNotReported", "description": "Nice to have. As published by the provider or the model's authors."},
+        "terms": {
+          "description": "Optional. The model's license or terms, and any condition on publishing results.",
+          "type": "object",
+          "properties": {"license": {"$ref": "common.schema.json#/$defs/license"}, "publicationConditions": {"type": "string"}},
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "settings": {
+      "description": "Every setting must have a value or a reason it is missing. Local models must give values for all of them.",
+      "type": "object",
+      "required": ["temperature", "topP", "maxOutputTokens", "seed", "contextWindow"],
+      "properties": {
+        "temperature": {"$ref": "common.schema.json#/$defs/numberOrNotReported"},
+        "topP": {"$ref": "common.schema.json#/$defs/numberOrNotReported"},
+        "maxOutputTokens": {"$ref": "common.schema.json#/$defs/integerOrNotReported"},
+        "seed": {
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "array", "items": {"type": "integer"}, "minItems": 1, "description": "One seed per repeat."},
+            {"$ref": "common.schema.json#/$defs/notReported"}
+          ]
+        },
+        "contextWindow": {"$ref": "common.schema.json#/$defs/integerOrNotReported"},
+        "other": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "agentSetup": {
+      "description": "System prompt and every tool, skill and MCP server switched on, with versions. Use empty lists for none.",
+      "type": "object",
+      "required": ["systemPrompt", "tools", "skills", "mcpServers"],
+      "properties": {
+        "systemPrompt": {"anyOf": [{"$ref": "common.schema.json#/$defs/textOrFile"}, {"$ref": "common.schema.json#/$defs/notReported"}]},
+        "tools": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/component"}},
+        "skills": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/component"}},
+        "mcpServers": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/component"}},
+        "plugins": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/component"}}
+      },
+      "additionalProperties": false
+    },
+    "runDate": {"type": "string", "format": "date-time"},
+    "runBy": {
+      "type": "object",
+      "required": ["name", "relationship"],
+      "properties": {
+        "name": {"type": "string"},
+        "organization": {"type": "string"},
+        "relationship": {"enum": ["developer", "independent"], "description": "Whether the runner developed the system under test."}
+      },
+      "additionalProperties": false
+    },
+    "repeatsCompleted": {"type": "integer", "minimum": 1},
+    "resourcesUsed": {
+      "description": "Nice to have. What the run actually used.",
+      "type": "object",
+      "properties": {
+        "inputTokens": {"type": "integer", "minimum": 0},
+        "outputTokens": {"type": "integer", "minimum": 0},
+        "cost": {"type": "object", "required": ["amount", "currency"], "properties": {"amount": {"type": "number", "minimum": 0}, "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}}, "additionalProperties": false},
+        "computeHours": {"type": "number", "minimum": 0},
+        "wallClockSeconds": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "traces": {"type": "array", "items": {"type": "string"}, "description": "Links to the agent trace for each repeat (Agent Trace Protocol, Provenance substream)."}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"system": {"properties": {"deployment": {"const": "hosted"}}}}},
+      "then": {"properties": {"model": {"required": ["provider"], "properties": {"runtime": {"required": ["apiVersion"]}}}}}
+    },
+    {
+      "description": "Local models are fully under the tester's control, so nothing may be left as provider default, not configurable or unknown.",
+      "if": {"properties": {"system": {"properties": {"deployment": {"const": "local"}}}}},
+      "then": {
+        "properties": {
+          "model": {
+            "required": ["source", "weightsChecksum"],
+            "properties": {
+              "fineTuning": {"properties": {"fineTuned": {"type": "boolean"}}},
+              "quantization": {"type": "object", "required": ["applied"]},
+              "runtime": {"required": ["engine", "engineVersion", "hardware"]}
+            }
+          },
+          "settings": {
+            "properties": {
+              "temperature": {"type": "number"},
+              "topP": {"type": "number"},
+              "maxOutputTokens": {"type": "integer"},
+              "seed": {"not": {"$ref": "common.schema.json#/$defs/notReported"}},
+              "contextWindow": {"type": "integer"}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "0.1.0",
+  "recordType": "run_card",
+  "id": "ga4gh-ai:run:gif-mcp-service-discovery:local-001",
+  "benchmark": {
+    "id": "ga4gh-ai:benchmark:gif-mcp-service-discovery",
+    "version": "0.1.0"
+  },
+  "system": {
+    "deployment": "local",
+    "description": "Open-weights model run on the tester's own hardware (illustrative)."
+  },
+  "model": {
+    "name": "example-open-model-8b",
+    "source": "https://huggingface.co/example/example-open-model-8b",
+    "version": {
+      "name": "v1.0"
+    },
+    "weightsChecksum": {
+      "algorithm": "sha256",
+      "value": "614e4586749cb078f156218cce57b3ad84c25f3d32c30673b58869edd6894666"
+    },
+    "fineTuning": {
+      "fineTuned": false
+    },
+    "quantization": {
+      "applied": true,
+      "level": "4-bit"
+    },
+    "runtime": {
+      "engine": "example-inference-engine",
+      "engineVersion": "0.9.2",
+      "hardware": "1 x NVIDIA L4 GPU"
+    },
+    "trainingDataCutoff": "2026-03-31",
+    "terms": {
+      "license": {
+        "name": "Example open-weights license",
+        "url": "https://example.org/license"
+      }
+    }
+  },
+  "settings": {
+    "temperature": 0.2,
+    "topP": 0.9,
+    "maxOutputTokens": 1024,
+    "seed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "contextWindow": 8192
+  },
+  "agentSetup": {
+    "systemPrompt": "You are an assistant that answers questions about GA4GH services using the tools provided.",
+    "tools": [
+      {
+        "name": "list_services",
+        "version": "0.3.0"
+      }
+    ],
+    "skills": [],
+    "mcpServers": [
+      {
+        "name": "GIF MCP server",
+        "version": "0.3.0"
+      }
+    ]
+  },
+  "runDate": "2026-11-21T10:00:00Z",
+  "runBy": {
+    "name": "Independent evaluator (illustrative)",
+    "relationship": "independent"
+  },
+  "repeatsCompleted": 10,
+  "resourcesUsed": {
+    "computeHours": 0.1
+  },
+  "traces": [
+    "https://example.org/traces/local-001/"
+  ]
+}

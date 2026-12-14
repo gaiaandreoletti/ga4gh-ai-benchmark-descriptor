@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/OWNER/ga4gh-ai-benchmark-descriptor/main/schemas/v0.1/common.schema.json",
+  "title": "Shared definitions for the GA4GH AI benchmark records",
+  "description": "Building blocks used by the benchmark descriptor, run card and result record schemas.",
+  "$defs": {
+    "schemaVersion": {
+      "description": "Version of these schemas that the record follows.",
+      "const": "0.1.0"
+    },
+    "identifier": {
+      "description": "A persistent identifier for a record. A URI, CURIE or other string that is unique within its namespace.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "version": {
+      "description": "Semantic version, for example 0.1.0. Increase it whenever the test cases, the answers or the scoring change.",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "recordRef": {
+      "description": "A pointer to another record by identifier and version.",
+      "type": "object",
+      "required": ["id", "version"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "version": {"$ref": "#/$defs/version"},
+        "uri": {"type": "string", "format": "uri", "description": "Where the referenced record can be fetched."}
+      },
+      "additionalProperties": false
+    },
+    "nonEmptyText": {"type": "string", "minLength": 1},
+    "contact": {
+      "description": "A person or group, with a way to reach them.",
+      "type": "object",
+      "required": ["name"],
+      "anyOf": [{"required": ["email"]}, {"required": ["url"]}],
+      "properties": {
+        "name": {"$ref": "#/$defs/nonEmptyText"},
+        "organization": {"type": "string"},
+        "email": {"type": "string", "format": "email"},
+        "url": {"type": "string", "format": "uri"},
+        "orcid": {"type": "string", "pattern": "^\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$"}
+      },
+      "additionalProperties": false
+    },
+    "license": {
+      "description": "Terms of use. Prefer an SPDX identifier such as CC-BY-4.0, CC0-1.0, Apache-2.0 or MIT.",
+      "type": "object",
+      "anyOf": [{"required": ["spdxId"]}, {"required": ["name", "url"]}],
+      "properties": {
+        "spdxId": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "url": {"type": "string", "format": "uri"}
+      },
+      "additionalProperties": false
+    },
+    "checksum": {
+      "description": "A fingerprint of a file that proves two parties used the same bytes.",
+      "type": "object",
+      "required": ["algorithm", "value"],
+      "properties": {
+        "algorithm": {"enum": ["sha256", "sha512", "md5", "etag", "trunc512"]},
+        "value": {"type": "string", "pattern": "^[0-9A-Za-z+/=_-]+$"}
+      },
+      "additionalProperties": false
+    },
+    "fileRef": {
+      "description": "A file used by the benchmark. Use a GA4GH DRS URI (drs://...) where possible.",
+      "type": "object",
+      "required": ["uri", "checksum"],
+      "properties": {
+        "uri": {"type": "string", "minLength": 1},
+        "checksum": {"$ref": "#/$defs/checksum"},
+        "mediaType": {"type": "string"},
+        "description": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "ontologyTerm": {
+      "description": "A term from an ontology, recorded with the ontology's name and version.",
+      "type": "object",
+      "required": ["id", "label", "ontology", "ontologyVersion"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*:[^\\s]+$", "description": "CURIE, for example MONDO:0007254 or DUO:0000042."},
+        "label": {"$ref": "#/$defs/nonEmptyText"},
+        "ontology": {"$ref": "#/$defs/nonEmptyText"},
+        "ontologyVersion": {"$ref": "#/$defs/nonEmptyText"}
+      },
+      "additionalProperties": false
+    },
+    "notReported": {
+      "description": "Used in place of a value that could not be given. Never leave a required setting blank: say why it is missing.",
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": ["provider_default", "not_configurable", "unknown", "not_disclosed", "not_applicable"],
+          "description": "provider_default: the provider's default was used and its value is not known. not_configurable: the provider does not let the tester set it. unknown: the information exists but the reporter does not have it. not_disclosed: the reporter has it but cannot share it. not_applicable: the field does not apply to this system."
+        },
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "dateOrNotReported": {
+      "anyOf": [{"type": "string", "format": "date"}, {"$ref": "#/$defs/notReported"}]
+    },
+    "numberOrNotReported": {
+      "anyOf": [{"type": "number"}, {"$ref": "#/$defs/notReported"}]
+    },
+    "integerOrNotReported": {
+      "anyOf": [{"type": "integer"}, {"$ref": "#/$defs/notReported"}]
+    },
+    "booleanOrNotReported": {
+      "anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/notReported"}]
+    },
+    "textOrFile": {
+      "description": "Inline text, or a file holding it.",
+      "anyOf": [{"type": "string"}, {"$ref": "#/$defs/fileRef"}]
+    },
+    "component": {
+      "description": "A versioned part of an agent setup: a tool, a skill, an MCP server or a plugin.",
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"$ref": "#/$defs/nonEmptyText"},
+        "version": {"anyOf": [{"$ref": "#/$defs/nonEmptyText"}, {"$ref": "#/$defs/notReported"}]},
+        "registryId": {"type": "string", "description": "Identifier in the GA4GH AI Artifact Registry, if listed."},
+        "uri": {"type": "string", "format": "uri"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

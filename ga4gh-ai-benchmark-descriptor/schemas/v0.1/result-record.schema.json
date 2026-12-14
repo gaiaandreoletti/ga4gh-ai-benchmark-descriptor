@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/OWNER/ga4gh-ai-benchmark-descriptor/main/schemas/v0.1/result-record.schema.json",
+  "title": "GA4GH AI benchmark result record",
+  "description": "Linked to one run card and sent to the system's entry in the GA4GH AI Artifact Registry. Answers question 7: what result came back.",
+  "type": "object",
+  "required": ["schemaVersion", "recordType", "id", "benchmark", "runCard", "appliesTo", "overallScore", "variation", "caseOutcomes", "leakage", "status", "published", "validUntil"],
+  "properties": {
+    "schemaVersion": {"$ref": "common.schema.json#/$defs/schemaVersion"},
+    "recordType": {"const": "result_record"},
+    "id": {"$ref": "common.schema.json#/$defs/identifier"},
+    "benchmark": {"$ref": "common.schema.json#/$defs/recordRef"},
+    "runCard": {
+      "type": "object", "required": ["id"],
+      "properties": {"id": {"$ref": "common.schema.json#/$defs/identifier"}, "uri": {"type": "string", "format": "uri"}},
+      "additionalProperties": false
+    },
+    "appliesTo": {
+      "description": "The exact combination the result belongs to: the model version together with the skills, tools and MCP servers that were switched on.",
+      "type": "object",
+      "required": ["model", "components"],
+      "properties": {
+        "model": {
+          "type": "object", "required": ["name", "version"],
+          "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "weightsChecksum": {"$ref": "common.schema.json#/$defs/checksum"}},
+          "additionalProperties": false
+        },
+        "components": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/component"}}
+      },
+      "additionalProperties": false
+    },
+    "overallScore": {"type": "number", "minimum": 0, "maximum": 1, "description": "The benchmark score on the primary method, averaged over repeats."},
+    "variation": {
+      "description": "How much the score varied across repeats.",
+      "type": "object",
+      "required": ["passedRepeats", "totalRepeats"],
+      "properties": {
+        "passedRepeats": {"type": "integer", "minimum": 0},
+        "totalRepeats": {"type": "integer", "minimum": 1},
+        "scoreRange": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2},
+        "confidenceInterval": {
+          "type": "object", "required": ["lower", "upper", "level", "method"],
+          "properties": {"lower": {"type": "number"}, "upper": {"type": "number"}, "level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}, "method": {"type": "string"}},
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "caseOutcomes": {
+      "description": "One entry for every test case in the benchmark. Failed and invalid outputs are included, never dropped.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["caseId", "score", "passedRepeats", "totalRepeats"],
+        "properties": {
+          "caseId": {"type": "string"},
+          "score": {"type": "number", "minimum": 0, "maximum": 1},
+          "passedRepeats": {"type": "integer", "minimum": 0},
+          "totalRepeats": {"type": "integer", "minimum": 1},
+          "invalidRepeats": {"type": "integer", "minimum": 0, "description": "Repeats with no answer, a broken answer or a time-out."},
+          "failedChecks": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["checkId", "timesFailed"],
+              "properties": {"checkId": {"type": "string"}, "timesFailed": {"type": "integer", "minimum": 1}, "note": {"type": "string"}},
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "secondaryScores": {
+      "type": "array",
+      "items": {"type": "object", "required": ["method", "score"], "properties": {"method": {"type": "string"}, "score": {"type": "number"}}, "additionalProperties": false}
+    },
+    "leakage": {
+      "description": "Could the model have seen the test material before the test? Judged from the benchmark's publicSince date and the model's training and fine-tuning dates.",
+      "type": "object",
+      "required": ["flag", "basis"],
+      "properties": {
+        "flag": {"enum": ["low_risk", "possible_leakage"]},
+        "basis": {"$ref": "common.schema.json#/$defs/nonEmptyText"}
+      },
+      "additionalProperties": false
+    },
+    "passRuleOutcome": {"enum": ["meets_pass_rule", "does_not_meet_pass_rule", "not_applicable"], "description": "Must have when the benchmark defines a pass rule."},
+    "status": {"enum": ["claimed", "verified"], "description": "claimed: run and reported by the developer. verified: reproduced by an independent party using the published benchmark."},
+    "verifiedBy": {"$ref": "common.schema.json#/$defs/contact"},
+    "published": {"type": "boolean", "default": true, "description": "Defaults to true, including failures."},
+    "publicationUri": {"type": "string", "format": "uri"},
+    "validUntil": {
+      "description": "When the result stops being valid. Any change to the model, a component or the benchmark version ends it. A hosted model with only an alias version also needs an expiry date.",
+      "type": "object",
+      "required": ["invalidatedBy"],
+      "properties": {
+        "invalidatedBy": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["model_change", "component_change", "benchmark_version_change"]}
+        },
+        "expiresOn": {"type": "string", "format": "date"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "verified"}}}, "then": {"required": ["verifiedBy"]}}
+  ]
+}

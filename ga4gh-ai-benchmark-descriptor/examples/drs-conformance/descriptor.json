@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "0.1.0",
+  "recordType": "benchmark_descriptor",
+  "identity": {
+    "id": "ga4gh-ai:benchmark:drs-conformance-query-set",
+    "version": "0.1.0",
+    "name": "DRS conformance query set (illustrative)",
+    "description": "Checks whether an agent or MCP server uses the GA4GH DRS API as the specification requires.",
+    "owner": {
+      "name": "GA4GH AI Work Stream, Benchmarking substream",
+      "url": "https://www.ga4gh.org"
+    },
+    "licenses": {
+      "testCasesAndAnswers": {
+        "spdxId": "CC0-1.0"
+      },
+      "scoringCode": {
+        "spdxId": "Apache-2.0"
+      }
+    },
+    "status": {
+      "value": "draft",
+      "since": "2026-12-14"
+    }
+  },
+  "measures": {
+    "capability": "The system retrieves DRS objects and reports their checksums exactly as the DRS specification defines them.",
+    "doesNotShow": "Whether the system can use other GA4GH APIs, or whether the DRS server it calls is itself conformant.",
+    "kind": "conformance",
+    "standardsTested": [
+      "GA4GH DRS 1.4"
+    ],
+    "domain": "GA4GH APIs",
+    "systemTypes": [
+      "agent",
+      "mcp_server"
+    ],
+    "taskTypes": [
+      "tool_use"
+    ]
+  },
+  "testCases": {
+    "cases": [
+      {
+        "id": "drs-1",
+        "input": {
+          "prompt": "Fetch the file with DRS identifier drs://example.org/obj-001 and report its sha256 checksum.",
+          "arguments": {
+            "object_id": "drs://example.org/obj-001"
+          }
+        },
+        "allowedTools": [
+          "get_drs_object"
+        ]
+      }
+    ],
+    "caseCount": 1,
+    "selectionMethod": "Illustrative case; the full set would reuse existing DRS conformance tests where they exist.",
+    "authors": [
+      {
+        "name": "GA4GH DRS product team (to confirm)",
+        "expertise": "DRS specification"
+      }
+    ],
+    "startingContext": {
+      "none": false,
+      "description": "A test DRS server holding known objects.",
+      "setup": "Start the test DRS server with the fixture objects.",
+      "teardown": "Stop the server and remove the fixtures."
+    },
+    "expectedRunSize": {
+      "modelCalls": 5,
+      "costEstimate": "1 case x 5 repeats, about 5 short model calls"
+    }
+  },
+  "answers": {
+    "answerType": "exact",
+    "answerKey": {
+      "description": "Checksums of the fixture objects, taken from the test server's manifest."
+    },
+    "provenance": {
+      "producedBy": "Benchmarking substream",
+      "method": "Computed from the fixture files",
+      "date": "2026-12-14"
+    },
+    "visibility": "public",
+    "exposure": {
+      "everPublic": true,
+      "publicSince": "2026-12-14"
+    },
+    "containsHumanData": false
+  },
+  "scoring": {
+    "method": {
+      "type": "structured_checks",
+      "name": "drs-conformance-checks",
+      "version": "0.1.0",
+      "code": "https://github.com/OWNER/ga4gh-ai-benchmark-descriptor",
+      "checks": [
+        {
+          "id": "d1",
+          "question": "Did the agent call get_drs_object with the given identifier?",
+          "source": "agent_trace"
+        },
+        {
+          "id": "d2",
+          "question": "Does the reported checksum match the fixture's sha256?",
+          "source": "final_answer"
+        }
+      ]
+    },
+    "caseScore": {
+      "type": "pass_fail",
+      "description": "Pass only if both checks pass."
+    },
+    "aggregation": {
+      "method": "all_must_pass"
+    },
+    "invalidOutput": {
+      "policy": "score_as_fail"
+    },
+    "repeats": {
+      "minimum": 5
+    },
+    "passRule": {
+      "description": "Every case passes in all 5 repeats.",
+      "minPassingRepeats": 5,
+      "ofRepeats": 5
+    },
+    "runSettingsPolicy": {
+      "mode": "prescribed",
+      "prescribed": {
+        "temperature": 0
+      }
+    }
+  }
+}
